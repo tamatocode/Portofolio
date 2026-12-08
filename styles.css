@@ -453,6 +453,126 @@ body { font-size: 16px; line-height: 1.65; }
 }
 
 
+/* A small faceted pointer companion: motion is enabled only for fine pointers. */
+.cursor-3d { display: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body.has-3d-cursor,
+  body.has-3d-cursor :is(a, button, [role="button"], summary) { cursor: none; }
+  body.has-3d-cursor.native-cursor { cursor: auto; }
+  body.has-3d-cursor.native-cursor :is(a, button, select, summary) { cursor: auto; }
+  body.has-3d-cursor.native-cursor :is(input, textarea, [contenteditable="true"], [role="textbox"]) { cursor: text; }
+  .cursor-3d {
+    position: fixed;
+    z-index: 999;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 52px;
+    height: 52px;
+    opacity: 0;
+    pointer-events: none;
+    perspective: 150px;
+    transform-style: preserve-3d;
+    transform: translate3d(-50%, -50%, 0) rotateX(var(--pointer-tilt-x, 0deg)) rotateY(var(--pointer-tilt-y, 0deg));
+    transition: opacity .16s ease;
+    will-change: left, top, transform, opacity;
+  }
+  .cursor-3d.is-visible { opacity: 1; }
+  .cursor-orbit {
+    position: absolute;
+    display: block;
+    border: 1px solid rgba(36, 86, 232, .7);
+    border-radius: 50%;
+    transform-style: preserve-3d;
+    transition: inset .2s ease, border-color .2s ease;
+  }
+  .cursor-orbit--outer {
+    inset: 3px;
+    border-right-color: transparent;
+    animation: cursor-orbit-outer 3.4s linear infinite;
+  }
+  .cursor-orbit--inner {
+    inset: 9px 5px;
+    border-color: rgba(214, 250, 91, .8);
+    border-top-color: transparent;
+    animation: cursor-orbit-inner 2.5s linear infinite reverse;
+  }
+  .cursor-orbit::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--lime);
+    box-shadow: 0 0 8px rgba(214, 250, 91, .75);
+    transform: translateZ(5px);
+  }
+  .cursor-orbit--outer::after { background: var(--blue); box-shadow: 0 0 8px rgba(36, 86, 232, .75); }
+  .cursor-crystal {
+    position: absolute;
+    top: 10px;
+    left: 17px;
+    width: 18px;
+    height: 27px;
+    transform: translateZ(12px) rotate(-23deg);
+    transform-style: preserve-3d;
+    filter: drop-shadow(2px 4px 3px rgba(8, 19, 42, .42));
+  }
+  .cursor-crystal::before,
+  .cursor-crystal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, 100% 68%, 61% 72%, 44% 100%);
+  }
+  .cursor-crystal::before { background: linear-gradient(145deg, #f9fbff 0%, #6d93ff 27%, #2456e8 60%, #142d67 100%); }
+  .cursor-crystal::after {
+    background: linear-gradient(150deg, rgba(214, 250, 91, .98), rgba(36, 86, 232, .12) 63%);
+    clip-path: polygon(0 0, 61% 72%, 44% 100%);
+    opacity: .88;
+  }
+  .cursor-glint {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, .85), 0 0 16px rgba(36, 86, 232, .7);
+    transform: translateZ(20px);
+  }
+  .cursor-ripple {
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(36, 86, 232, .9);
+    border-radius: 50%;
+    opacity: 0;
+    transform: translateZ(-4px) scale(.45);
+  }
+  .cursor-3d.is-interactive .cursor-orbit--outer { inset: 0; border-color: var(--blue); }
+  .cursor-3d.is-interactive .cursor-orbit--inner { inset: 7px 2px; border-color: var(--lime); }
+  .cursor-3d.is-interactive .cursor-crystal { filter: drop-shadow(2px 5px 5px rgba(36, 86, 232, .55)); }
+  .cursor-3d.is-clicking .cursor-ripple { animation: cursor-click-ripple .46s ease-out both; }
+}
+@keyframes cursor-orbit-outer {
+  from { transform: rotateX(64deg) rotateY(-14deg) rotateZ(0deg); }
+  to { transform: rotateX(64deg) rotateY(-14deg) rotateZ(360deg); }
+}
+@keyframes cursor-orbit-inner {
+  from { transform: rotateX(72deg) rotateY(18deg) rotateZ(0deg); }
+  to { transform: rotateX(72deg) rotateY(18deg) rotateZ(360deg); }
+}
+@keyframes cursor-click-ripple {
+  from { opacity: .78; transform: translateZ(-4px) scale(.45); }
+  to { opacity: 0; transform: translateZ(-4px) scale(1.65); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor-3d, .cursor-orbit, .cursor-ripple { animation: none !important; transition: none !important; }
+}
+
 /* Visible dimensional companion: a tiny route robot that tracks pointer and scroll. */
 .route-robot {
   --bot-lift: 0px;

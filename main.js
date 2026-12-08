@@ -118,6 +118,109 @@ if (journeySculpture && journeyStage && !reducedMotion.matches) {
   updateSculpture();
 }
 
+const pointerCursor = document.querySelector('.cursor-3d');
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+if (pointerCursor && finePointer.matches && !reducedMotion.matches) {
+  const body = document.body;
+  const clampPointer = (value, min, max) => Math.min(max, Math.max(min, value));
+  let targetX = 0;
+  let targetY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let targetTiltX = 0;
+  let targetTiltY = 0;
+  let tiltX = 0;
+  let tiltY = 0;
+  let pointerFrame = 0;
+  let relaxTimer = 0;
+  let rippleTimer = 0;
+  let hasPointerPosition = false;
+
+  body.classList.add('has-3d-cursor');
+
+  const animatePointer = () => {
+    pointerFrame = 0;
+    currentX += (targetX - currentX) * 0.24;
+    currentY += (targetY - currentY) * 0.24;
+    tiltX += (targetTiltX - tiltX) * 0.22;
+    tiltY += (targetTiltY - tiltY) * 0.22;
+
+    pointerCursor.style.left = `${currentX.toFixed(2)}px`;
+    pointerCursor.style.top = `${currentY.toFixed(2)}px`;
+    pointerCursor.style.setProperty('--pointer-tilt-x', `${tiltX.toFixed(1)}deg`);
+    pointerCursor.style.setProperty('--pointer-tilt-y', `${tiltY.toFixed(1)}deg`);
+
+    const stillMoving = Math.abs(targetX - currentX) > 0.15
+      || Math.abs(targetY - currentY) > 0.15
+      || Math.abs(targetTiltX - tiltX) > 0.15
+      || Math.abs(targetTiltY - tiltY) > 0.15;
+    if (stillMoving) pointerFrame = window.requestAnimationFrame(animatePointer);
+  };
+
+  const schedulePointer = () => {
+    if (!pointerFrame) pointerFrame = window.requestAnimationFrame(animatePointer);
+  };
+
+  document.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+
+    const deltaX = hasPointerPosition ? event.clientX - targetX : 0;
+    const deltaY = hasPointerPosition ? event.clientY - targetY : 0;
+    targetX = event.clientX;
+    targetY = event.clientY;
+    if (!hasPointerPosition) {
+      currentX = targetX;
+      currentY = targetY;
+      hasPointerPosition = true;
+    }
+
+    targetTiltX = clampPointer(-deltaY * 0.72, -16, 16);
+    targetTiltY = clampPointer(deltaX * 0.72, -18, 18);
+    window.clearTimeout(relaxTimer);
+    relaxTimer = window.setTimeout(() => {
+      targetTiltX = 0;
+      targetTiltY = 0;
+      schedulePointer();
+    }, 110);
+
+    const target = event.target instanceof Element ? event.target : null;
+    const isNativeControl = Boolean(target?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'));
+    const isInteractive = Boolean(target?.closest('a, button, [role="button"], summary'));
+    body.classList.toggle('native-cursor', isNativeControl);
+    pointerCursor.classList.toggle('is-interactive', isInteractive);
+    pointerCursor.classList.toggle('is-visible', !isNativeControl);
+    schedulePointer();
+  }, { passive: true });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch' || event.button !== 0 || body.classList.contains('native-cursor')) return;
+    pointerCursor.classList.remove('is-clicking');
+    void pointerCursor.offsetWidth;
+    pointerCursor.classList.add('is-clicking');
+    window.clearTimeout(rippleTimer);
+    rippleTimer = window.setTimeout(() => pointerCursor.classList.remove('is-clicking'), 500);
+  }, { passive: true });
+
+  window.addEventListener('pointerout', (event) => {
+    if (!event.relatedTarget) pointerCursor.classList.remove('is-visible', 'is-interactive');
+  });
+  window.addEventListener('blur', () => pointerCursor.classList.remove('is-visible', 'is-interactive'));
+
+  const disablePointer = () => {
+    body.classList.remove('has-3d-cursor', 'native-cursor');
+    pointerCursor.classList.remove('is-visible', 'is-interactive', 'is-clicking');
+    if (pointerFrame) window.cancelAnimationFrame(pointerFrame);
+    pointerFrame = 0;
+  };
+  finePointer.addEventListener?.('change', (event) => {
+    if (!event.matches) disablePointer();
+  });
+  reducedMotion.addEventListener?.('change', (event) => {
+    if (event.matches) disablePointer();
+  });
+}
+
 journeySculpture?.addEventListener('click', () => {
   const spinning = journeySculpture.classList.toggle('is-spinning');
   journeySculpture.setAttribute('aria-pressed', String(spinning));
