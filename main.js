@@ -225,3 +225,88 @@ journeySculpture?.addEventListener('click', () => {
   const spinning = journeySculpture.classList.toggle('is-spinning');
   journeySculpture.setAttribute('aria-pressed', String(spinning));
 });
+
+
+(() => {
+  const prism = document.querySelector('#project-prism');
+  const prismStage = document.querySelector('#project-prism-stage');
+  const prismPanel = document.querySelector('.project-prism-panel');
+  const projectSection = document.querySelector('.projects-section');
+  const projectCards = [...document.querySelectorAll('.projects-section .project-card')];
+  const faces = [...document.querySelectorAll('.prism-face')];
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktopHoverPointer = window.matchMedia('(min-width: 861px) and (hover: hover) and (pointer: fine)');
+
+  if (!prism || !prismStage || !prismPanel || !projectSection || projectCards.length !== 3 || faces.length !== 3 || motionPreference.matches || !desktopHoverPointer.matches) return;
+
+  const projectNames = ['RecurX', 'Engagement Automation', 'Habilite Clinics'];
+  const currentIndex = prismPanel.querySelector('.prism-current-index');
+  const currentName = prismPanel.querySelector('.prism-current-name');
+  let activeIndex = -1;
+  let updateFrame = 0;
+
+  const setActiveProject = (index) => {
+    if (index === activeIndex || index < 0 || index >= projectCards.length) return;
+    activeIndex = index;
+    prism.dataset.active = String(index);
+    prism.style.setProperty('--prism-turn', `${-index * 120}deg`);
+    if (currentIndex) currentIndex.textContent = String(index + 1).padStart(2, '0');
+    if (currentName) currentName.textContent = projectNames[index];
+
+    projectCards.forEach((card, cardIndex) => card.classList.toggle('is-current', cardIndex === index));
+    faces.forEach((face, faceIndex) => {
+      face.tabIndex = faceIndex === index ? 0 : -1;
+      if (faceIndex === index) face.setAttribute('aria-current', 'location');
+      else face.removeAttribute('aria-current');
+    });
+  };
+
+  const updateFromScroll = () => {
+    updateFrame = 0;
+    const sectionBounds = projectSection.getBoundingClientRect();
+    if (sectionBounds.top > window.innerHeight * 0.78) {
+      setActiveProject(0);
+      return;
+    }
+    if (sectionBounds.bottom < window.innerHeight * 0.18) {
+      setActiveProject(projectCards.length - 1);
+      return;
+    }
+
+    const focusLine = window.innerHeight * 0.47;
+    let nearestIndex = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    projectCards.forEach((card, index) => {
+      const bounds = card.getBoundingClientRect();
+      const projectMarker = bounds.top + Math.min(112, bounds.height * 0.28);
+      const distance = Math.abs(projectMarker - focusLine);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    setActiveProject(nearestIndex);
+  };
+
+  const scheduleScrollUpdate = () => {
+    if (!updateFrame) updateFrame = window.requestAnimationFrame(updateFromScroll);
+  };
+
+  setActiveProject(0);
+  updateFromScroll();
+  window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
+  window.addEventListener('resize', scheduleScrollUpdate);
+
+  prismStage.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    const bounds = prismStage.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width));
+    const y = Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height));
+    prism.style.setProperty('--prism-tilt-x', `${((0.5 - y) * 13).toFixed(1)}deg`);
+    prism.style.setProperty('--prism-tilt-y', `${((x - 0.5) * 18).toFixed(1)}deg`);
+  });
+  prismStage.addEventListener('pointerleave', () => {
+    prism.style.setProperty('--prism-tilt-x', '-8deg');
+    prism.style.setProperty('--prism-tilt-y', '0deg');
+  });
+})();
